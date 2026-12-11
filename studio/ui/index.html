@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeFix Studio</title>
+<!-- 用浏览器「应用模式」开窗时，任务栏/标题栏图标取自页面 favicon，
+     不是 exe 的资源图标。少了这行，窗口上就是个空白默认图标。 -->
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#262d38; --ink:#e6edf3;
+  --muted:#8b949e; --accent:#58a6ff; --accent-soft:#1f6feb33;
+  --blocker:#f85149; --critical:#ff7b72; --major:#d29922; --minor:#58a6ff; --info:#7d8590;
+  --ok:#3fb950; --code:#0b0f14;
+  --shadow:0 8px 24px rgba(0,0,0,.45);
+}
+html[data-theme="light"]{
+  --bg:#f6f8fa; --panel:#ffffff; --panel2:#f6f8fa; --line:#d8dee4; --ink:#1f2328;
+  --muted:#636c76; --accent:#0969da; --accent-soft:#0969da1a;
+  --blocker:#cf222e; --critical:#d1242f; --major:#9a6700; --minor:#0969da; --info:#6e7781;
+  --ok:#1a7f37; --code:#f6f8fa; --shadow:0 8px 24px rgba(31,35,40,.12);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:13.5px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- 框架 ---------------- */
+.app{display:grid;grid-template-rows:52px 1fr 26px;height:100vh}
+.topbar{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);
+  background:var(--panel);-webkit-app-region:drag}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em}
+.brand .logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#58a6ff,#3fb950);
+  display:grid;place-items:center;font-size:12px;color:#0d1117;font-weight:800}
+.brand small{color:var(--muted);font-weight:400;font-size:11.5px;margin-left:2px}
+.top-meta{display:flex;gap:8px;align-items:center;margin-left:6px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;color:var(--muted);
+  background:var(--panel2);white-space:nowrap}
+.pill b{color:var(--ink);font-weight:600}
+.spacer{flex:1}
+.icon-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);
+  display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.icon-btn:hover{color:var(--ink);border-color:var(--muted)}
+
+.body{display:grid;grid-template-columns:296px 1fr;min-height:0}
+.side{border-right:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto;display:flex;
+  flex-direction:column;gap:16px}
+.main{min-width:0;overflow:auto;position:relative}
+
+/* ---------------- 侧栏 ---------------- */
+.sec-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;margin-bottom:8px}
+.path-box{display:flex;gap:6px}
+.path-box input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;font-size:12.5px;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.path-box input:focus{border-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 12px;cursor:pointer;
+  white-space:nowrap;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.wide{width:100%;justify-content:center}
+.opt{display:flex;flex-direction:column;gap:7px}
+.opt label{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.opt select{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px}
+.recent{display:flex;flex-direction:column;gap:2px}
+.recent button{text-align:left;background:none;border:0;padding:6px 8px;border-radius:7px;cursor:pointer;
+  color:var(--muted);font-size:12px;font-family:ui-monospace,monospace;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;direction:rtl}
+.recent button:hover{background:var(--panel2);color:var(--ink)}
+.lang-cloud{display:flex;flex-wrap:wrap;gap:5px}
+.lang-cloud span{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--muted)}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6}
+
+/* ---------------- 空状态 ---------------- */
+.empty{height:100%;display:grid;place-items:center;padding:40px}
+.empty-inner{text-align:center;max-width:520px}
+.empty h1{font-size:24px;margin:0 0 8px;letter-spacing:-.02em}
+.empty p{color:var(--muted);margin:0 0 22px;font-size:13.5px;line-height:1.7}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:26px;margin-bottom:18px;
+  transition:.15s;cursor:pointer;background:var(--panel)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .big{font-size:15px;font-weight:600;margin-bottom:4px}
+/* 拖拽中的全屏提示。pointer-events:none 是必须的，否则遮罩会接住 drop 事件，
+   文件永远落不到页面元素上。 */
+body.dragging::after{
+  content:"松开鼠标，开始审查拖入的文件";
+  position:fixed;inset:10px;border:2px dashed var(--accent);border-radius:16px;
+  background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-size:16px;font-weight:600;
+  pointer-events:none;z-index:9999}
+.ro-notice{display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;padding:10px 14px;
+  border:1px solid var(--major);border-radius:10px;background:color-mix(in srgb,var(--major) 10%,transparent);
+  font-size:12.5px;line-height:1.6;color:var(--ink)}
+.ro-notice b{color:var(--major)}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;text-align:left}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.feat b{display:block;font-size:12.5px;margin-bottom:3px}
+.feat span{font-size:11.5px;color:var(--muted);line-height:1.5}
+
+/* ---------------- 扫描中 ---------------- */
+.scanning{height:100%;display:grid;place-items:center}
+.scan-box{width:420px;text-align:center}
+.scan-box h2{font-size:15px;margin:0 0 6px}
+.scan-box .sub{color:var(--muted);font-size:12.5px;margin-bottom:18px;
+  font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#58a6ff,#3fb950);
+  transition:width .2s}
+.scan-log{margin-top:14px;font-size:11.5px;color:var(--muted);font-family:ui-monospace,monospace;
+  height:16px}
+
+/* ---------------- 结果 ---------------- */
+.results{padding:16px 18px 28px;transition:padding-right .2s}
+body.drawer-open .results{padding-right:478px}
+.stat-row{display:grid;grid-template-columns:auto repeat(4,1fr);gap:10px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card .k{font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.score-card{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px}
+.ring{width:58px;height:58px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bgc{stroke:var(--line)}
+.ring .fg{stroke-linecap:round;transition:stroke-dashoffset .5s}
+.score-txt{line-height:1.2}
+.score-txt b{font-size:22px;font-variant-numeric:tabular-nums}
+.score-txt span{display:block;font-size:11.5px;color:var(--muted)}
+
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{flex:1;min-width:200px;position:relative}
+.search input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:7px 10px 7px 30px;font-size:12.5px;outline:none}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:9px;top:8px;opacity:.55}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;
+  font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;user-select:none}
+.chip .dot{width:7px;height:7px;border-radius:50%}
+.chip[aria-pressed="false"]{opacity:.4}
+.chip[aria-pressed="true"]{border-color:currentColor}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel);border:0;padding:5px 11px;font-size:11.5px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;background:var(--panel)}
+.group > summary{list-style:none;cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:8px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+  border-bottom:1px solid transparent}
+.group[open] > summary{border-bottom-color:var(--line)}
+.group > summary::-webkit-details-marker{display:none}
+.group .gcount{margin-left:auto;color:var(--muted);font-size:11.5px;font-family:inherit}
+.chev{transition:transform .15s;opacity:.5}
+.group[open] .chev{transform:rotate(90deg)}
+
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;padding:8px 12px;cursor:pointer;
+  border-bottom:1px solid var(--line);align-items:start}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--panel2)}
+.row.sel{background:var(--accent-soft)}
+.sev{font-size:10.5px;font-weight:650;padding:2px 6px;border-radius:5px;text-align:center;color:#fff;
+  margin-top:2px;white-space:nowrap}
+.s-blocker{background:var(--blocker)} .s-critical{background:var(--critical)}
+.s-major{background:var(--major)} .s-minor{background:var(--minor)}
+.s-info{background:var(--info)}
+.row-main{min-width:0}
+.row-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rule-id{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--muted);
+  border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.conf{font-size:10px;padding:0 5px;border-radius:4px;border:1px solid currentColor;opacity:.85}
+.c-confirmed{color:var(--ok)} .c-likely{color:var(--major)} .c-heuristic{color:var(--muted)}
+.row-msg{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.row-loc{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--accent);white-space:nowrap;
+  margin-top:2px}
+.empty-filter{padding:40px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ---------------- 详情抽屉 ---------------- */
+.drawer{position:fixed;top:52px;right:0;bottom:26px;width:460px;background:var(--panel);
+  border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(100%);
+  transition:transform .2s;display:flex;flex-direction:column;z-index:20}
+.drawer.open{transform:none}
+.drawer-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;
+  align-items:flex-start}
+.drawer-head h3{margin:0;font-size:14.5px;line-height:1.4;flex:1}
+.drawer-body{overflow:auto;padding:14px 16px 30px;flex:1}
+.kv{display:grid;grid-template-columns:64px 1fr;gap:6px 10px;font-size:12.5px;margin-bottom:16px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.fixbox{background:var(--code);border:1px solid var(--line);border-left:3px solid var(--ok);
+  border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:16px;line-height:1.6}
+.fixbox b{display:block;font-size:11px;color:var(--ok);letter-spacing:.05em;margin-bottom:4px;
+  text-transform:uppercase}
+pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;
+  overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6}
+pre.code .ln{display:flex}
+pre.code .ln .no{width:38px;flex:none;text-align:right;padding:0 8px 0 0;color:var(--muted);
+  opacity:.6;user-select:none}
+pre.code .ln .tx{white-space:pre;padding-right:12px}
+pre.code .ln.hit{background:rgba(248,81,73,.14)}
+html[data-theme="light"] pre.code .ln.hit{background:#ffebe9}
+.diff{font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.5;background:var(--code);white-space:pre;
+  border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;max-height:240px;margin:6px 0}
+.diff .add{color:var(--ok)} .diff .del{color:var(--blocker)} .diff .meta{color:var(--muted)}
+
+/* ---------------- 底部状态栏 ---------------- */
+.statusbar{display:flex;align-items:center;gap:14px;padding:0 12px;font-size:11.5px;
+  color:var(--muted);border-top:1px solid var(--line);background:var(--panel)}
+.statusbar .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;
+  margin-right:5px}
+.statusbar .dot.busy{background:var(--major);animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------------- 弹层 ---------------- */
+.toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,20px);background:var(--panel2);
+  border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:12.5px;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:70vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:50}
+.modal.open{display:grid}
+.modal-box{width:min(880px,94vw);max-height:82vh;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal-head h3{margin:0;font-size:14.5px;flex:1}
+.modal-body{padding:14px 16px;overflow:auto}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.fix-file{border:1px solid var(--line);border-radius:9px;margin-bottom:10px;overflow:hidden}
+.fix-file .fh{padding:8px 10px;background:var(--panel2);font-family:ui-monospace,monospace;font-size:12px;
+  display:flex;gap:8px;align-items:center}
+.fix-file .fh span{margin-left:auto;color:var(--muted);font-size:11px}
+.vbadge{font-size:11px;padding:2px 7px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.vbadge.ok{color:var(--ok);border-color:var(--ok)}
+.vbadge.fail{color:var(--blocker);border-color:var(--blocker)}
+.vbadge.warn{color:var(--major);border-color:var(--major)}
+.patch{border-top:1px solid var(--line);padding:9px 10px}
+.patch .ph{display:flex;gap:7px;align-items:center;font-size:11.5px;margin-bottom:6px;flex-wrap:wrap}
+.patch .rid{font-family:ui-monospace,monospace;color:var(--muted)}
+.patch .tier{font-size:10.5px;padding:1px 6px;border-radius:20px;border:1px solid var(--line)}
+.patch .tier.safe{color:var(--ok);border-color:var(--ok)}
+.patch .tier.review{color:var(--major);border-color:var(--major)}
+.patch .pl{font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.55;white-space:pre-wrap;
+  word-break:break-all;background:var(--code);border-radius:6px;padding:6px 8px}
+.patch .pl .d{color:var(--blocker)} .patch .pl .a{color:var(--ok)}
+.patch .note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:5px}
+.tiertabs{display:flex;gap:6px;margin-bottom:10px}
+.tiertabs button{font-size:12px;padding:5px 11px;border-radius:20px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);cursor:pointer}
+.tiertabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.revertbox{border:1px solid var(--blocker);border-radius:9px;padding:9px 11px;margin-bottom:10px;
+  font-size:12px;color:var(--blocker);line-height:1.6}
+.skipbox{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:12px;
+  font-size:12px;color:var(--muted);line-height:1.7}
+.skipbox b{color:var(--fg);font-weight:600}
+.skipbox .sr{margin-top:6px}
+.skipbox .sr .rid{font-family:ui-monospace,monospace;color:var(--fg)}
+.donebox{font-size:13px;line-height:1.9}
+.donebox .big{font-size:22px;font-weight:600}
+.hookrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.hookrow:last-of-type{border-bottom:none}
+.hookrow>span{color:var(--muted);min-width:76px;flex:0 0 auto}
+.hookrow code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+.hooknote{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--panel2);
+  color:var(--muted);font-size:12px;line-height:1.8}
+.hinterr{color:var(--blocker);font-size:13px;margin-bottom:6px}
+.hintline{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>CodeFix Studio <small>离线代码审查</small></div>
+    </div>
+    <div class="top-meta" id="topMeta">
+      <span class="pill">规则库 <b id="ruleCount">—</b></span>
+      <span class="pill">CWE <b id="cweCount">—</b></span>
+      <span class="pill" id="langCount">—</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="themeBtn" title="切换主题">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="helpBtn" title="使用说明">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="body">
+    <aside class="side">
+      <div>
+        <div class="sec-title">审查目录</div>
+        <div class="path-box">
+          <input id="pathInput" placeholder="项目路径，如 D:\code\my-app" spellcheck="false">
+          <button class="btn" id="pickBtn" title="选择目录">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+          </button>
+        </div>
+        <button class="btn primary wide" id="scanBtn" style="margin-top:8px">开始审查</button>
+      </div>
+
+      <div>
+        <div class="sec-title">审查选项</div>
+        <div class="opt">
+          <label>最低级别
+            <select id="optSeverity">
+              <option value="info" selected>全部</option>
+              <option value="minor">次要及以上</option>
+              <option value="major">重要及以上</option>
+              <option value="critical">严重及以上</option>
+            </select>
+          </label>
+          <label>最低置信度
+            <select id="optConfidence">
+              <option value="heuristic" selected>全部</option>
+              <option value="likely">很可能以上</option>
+              <option value="confirmed">仅确定</option>
+            </select>
+          </label>
+          <label>重复代码检测
+            <select id="optDup"><option value="1" selected>开启</option><option value="0">关闭</option></select>
+          </label>
+          <label>单行长度上限
+            <select id="optMaxLine">
+              <option>100</option><option selected>120</option><option>160</option><option>200</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn wide" id="hookBtn" style="margin-top:8px" title="装 git pre-commit 钩子，提交前拦一道">
+          提交前拦截
+        </button>
+      </div>
+
+      <div id="recentWrap" style="display:none">
+        <div class="sec-title">最近审查</div>
+        <div class="recent" id="recentList"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">支持语言</div>
+        <div class="lang-cloud" id="langCloud"></div>
+      </div>
+
+      <div class="hint" id="sideHint">
+        全程本地运行：源码不出本机，规则库随应用分发，断网可用。
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="empty" id="emptyView">
+        <div class="empty-inner">
+          <h1>把代码交给它，拿回一份可执行的体检报告</h1>
+          <p>245 条规则 + 污点分析，覆盖 20 种语言与配置。<br>每条问题都标了置信度和 CWE 编号，确定的和待确认的分开看。</p>
+          <div class="drop" id="dropZone">
+            <div class="big">选择项目目录开始审查</div>
+            <div style="color:var(--muted);font-size:12.5px">也可以把文件夹拖到这里</div>
+          </div>
+          <div class="feats">
+            <div class="feat"><b>高检出</b><span>源到汇聚点的数据流追踪，抓得住拼出来的注入</span></div>
+            <div class="feat"><b>低误报</b><span>字符串/注释/净化函数都会被识别，占位密钥自动跳过</span></div>
+            <div class="feat"><b>可落地</b><span>能安全修的自动修，其余给出具体改法与 CWE 依据</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scanning" id="scanView" style="display:none">
+        <div class="scan-box">
+          <h2>正在审查…</h2>
+          <div class="sub" id="scanPath">—</div>
+          <div class="track"><i id="scanBar"></i></div>
+          <div class="scan-log" id="scanLog">准备中</div>
+        </div>
+      </div>
+
+      <div class="results" id="resultView" style="display:none">
+        <div class="ro-notice" id="roNotice" style="display:none">
+          <b>只读</b>
+          <span>这些是拖进来的副本，改不到你磁盘上的文件。要就地修复，把文件夹拖到桌面图标上，或用「选择目录」。</span>
+        </div>
+        <div class="stat-row" id="statRow"></div>
+        <div class="toolbar" id="toolbar">
+          <div class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+            </svg>
+            <input id="searchInput" placeholder="搜索文件、规则、描述…（按 / 聚焦）" spellcheck="false">
+          </div>
+          <div class="seg" id="groupSeg">
+            <button data-group="file" aria-pressed="true">按文件</button>
+            <button data-group="rule" aria-pressed="false">按规则</button>
+          </div>
+          <button class="btn" id="fixBtn">修复格式问题</button>
+          <button class="btn" id="exportBtn">导出报告</button>
+        </div>
+        <div id="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <div id="listWrap"></div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span><i class="dot" id="statusDot"></i><span id="statusText">就绪</span></span>
+    <span id="statusMeta"></span>
+    <div class="spacer" style="flex:1"></div>
+    <span id="statusRight"></span>
+  </footer>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3 id="dTitle">—</h3>
+    <button class="icon-btn" id="dClose">✕</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">标题</h3>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SEVS = ["blocker","critical","major","minor","info"];
+const SEV_LABEL = {blocker:"阻断",critical:"严重",major:"重要",minor:"次要",info:"提示"};
+const CONF_LABEL = {confirmed:"确定",likely:"很可能",heuristic:"启发式"};
+const CAT_LABEL = {security:"安全",bug:"缺陷",style:"规范",perf:"性能",maintainability:"可维护性",config:"工程"};
+
+
+/* 设计预览：?demo=1 用内置样例渲染界面，便于检查排版（不发起扫描） */
+const DEMO_RESULT = {
+  label: "demo_project", root: "", score: 41, grade: "F", durationMs: 118,
+  fileCount: 9, lineCount: 193,
+  stats: { bySeverity:{blocker:2,critical:2,major:2,minor:2,info:1}, byCategory:{security:5,bug:2,style:2},
+           byConfidence:{confirmed:4,likely:4,heuristic:1}, ruleHits: 7 },
+  files: [], skipped: [],
+  issues: [
+    {rule:"GEN-SEC-000",severity:"blocker",category:"security",confidence:"likely",cwe:"CWE-798",
+     title:"硬编码密钥",file:"src/app.py",line:12,column:12,
+     message:"`API_KEY` 明文写在代码里，一旦进版本库即等于泄露。",
+     fix:"从环境变量或密钥管理服务读取；已泄露的必须立即吊销并轮换。",refs:[],snippet:""},
+    {rule:"TAINT001",severity:"critical",category:"security",confidence:"likely",cwe:"CWE-89",
+     title:"外部输入直通SQL 注入",file:"src/app.py",line:28,column:1,
+     message:"外部输入（uid（第 26 行被污染））未经校验就进入了 `cursor.execute`，构成SQL 注入风险。",
+     fix:"在进入汇聚点前做类型转换/白名单校验，或改用参数化接口。",refs:[],snippet:""},
+    {rule:"PY-SEC-003",severity:"critical",category:"security",confidence:"confirmed",cwe:"CWE-95",
+     title:"eval 动态执行",file:"src/app.py",line:54,column:15,
+     message:"eval 会把字符串当代码执行，是典型的远程代码执行入口。",
+     fix:"用 ast.literal_eval 解析字面量，或 json.loads 解析数据。",refs:[],snippet:""},
+    {rule:"JS-SEC-005",severity:"major",category:"security",confidence:"likely",cwe:"CWE-79",
+     title:"innerHTML 直接赋值",file:"web/api.js",line:11,column:38,
+     message:"写入未转义的 HTML 会引入 XSS。",
+     fix:"改用 textContent；确需渲染 HTML 时用 DOMPurify.sanitize()。",refs:[],snippet:""},
+    {rule:"JV-BUG-002",severity:"major",category:"bug",confidence:"confirmed",cwe:"CWE-390",
+     title:"空的 catch 块",file:"src/OrderService.java",line:8,column:1,
+     message:"空 catch 静默吞掉异常。",
+     fix:"至少 logger.error(msg, e)，或包装成业务异常抛出。",refs:[],snippet:""},
+    {rule:"GEN-QLT-001",severity:"minor",category:"style",confidence:"confirmed",cwe:"CWE-1059",
+     title:"行尾多余空白",file:"src/formatting.py",line:6,column:1,
+     message:"行尾空白污染 diff。",fix:"可自动清理。",refs:[],snippet:""},
+    {rule:"GEN012",severity:"minor",category:"style",confidence:"confirmed",cwe:"",
+     title:"CRLF 换行",file:"src/win_style.py",line:1,column:1,
+     message:"Windows 换行在跨平台仓库里会造成整文件 diff，统一为 LF。",
+     fix:"可自动转换为 LF。",refs:[],snippet:""},
+    {rule:"PY101",severity:"info",category:"maintainability",confidence:"heuristic",cwe:"CWE-1053",
+     title:"函数过长",file:"src/app.py",line:67,column:1,
+     message:"`render_report` 有 78 行（建议 ≤ 60）。拆成若干职责单一的小函数。",
+     fix:"",refs:[],snippet:""},
+  ],
+};
+
+const state = {
+  info: null,
+  result: null,
+  filter: { sev: new Set(SEVS), conf: new Set(["confirmed","likely","heuristic"]), q: "" },
+  group: "file",
+  selected: null,
+  scanning: false,
+  previewDone: false,
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n) => (n ?? 0).toLocaleString("zh-CN");
+
+function toast(msg, ms = 2200) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+function setStatus(text, busy) {
+  $("statusText").textContent = text;
+  $("statusDot").className = "dot" + (busy ? " busy" : "");
+}
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  };
+  const res = await fetch(path, opt);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/* ---------------- 主题 ---------------- */
+const savedTheme = localStorage.getItem("codefix-theme");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("themeBtn").onclick = () => {
+  const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = cur;
+  localStorage.setItem("codefix-theme", cur);
+};
+
+/* ---------------- 启动信息 ---------------- */
+async function boot() {
+  try {
+    const info = await api("/api/info");
+    state.info = info;
+    // 拖放时按服务端的扩展名白名单过滤，免得把图片/二进制也读进来传一遍。
+    // 白名单只在服务端维护一份，前端不重复硬编码，否则迟早对不上。
+    for (const ext of info.exts || []) CODE_EXTS.add(ext);
+    for (const dir of info.excludeDirs || []) EXCLUDE_DIRS.add(dir);
+    // totalAll = 库规则 + 内置检查。顶栏要和「CWE 83」口径一致，否则
+    // 规则数只算库规则、CWE 却算上了内置检查，两个数字对不上。
+    $("ruleCount").textContent = fmt(info.ruleDb.totalAll || info.ruleDb.total);
+    $("cweCount").textContent = fmt(info.ruleDb.cweCount);
+    // generic 是"不绑定具体语言"的规则桶，不是一门语言，计数和云图都把它去掉，
+    // 免得标签写 32 种、底下只排出 31 个。
+    const langs = info.languages.filter(l => l !== "generic");
+    $("langCount").innerHTML = `${langs.length} 种语言`;
+    $("langCloud").innerHTML = langs.map(l => `<span>${esc(l)}</span>`).join("");
+    $("statusRight").textContent = `v${info.version} · 规则库 ${info.ruleVersion || "1.0"}`;
+    if (info.cwd) $("pathInput").value = info.cwd;
+    renderRecent();
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("demo")) {
+      state.demo = true;
+      state.result = DEMO_RESULT;
+      $("pathInput").value = DEMO_RESULT.label;
+      showResults();
+      openDetail(DEMO_RESULT.issues[1]);
+      return;
+    }
+    if (qs.get("path")) { $("pathInput").value = qs.get("path"); startScan(); }
+    // 设计预览用：?path=<目录>&fixdemo=safe|review|done 直接打开修复弹窗
+    const demo = qs.get("fixdemo");
+    if (demo) {
+      state.previewDone = demo === "done";
+      const tier = demo === "safe" ? "safe" : "review";
+      setTimeout(() => openFixPreview(tier), 900);
+    }
+    if (qs.has("hookdemo")) setTimeout(openHookModal, 1800);
+    // 自测用：?droptest=1 直接跑一次内存扫描；?droptest=2 合成一次 drop 事件
+    // （合成出来的 DataTransferItem 没有 webkitGetAsEntry，正好覆盖 files 回退分支）
+    const dtTest = qs.get("droptest");
+    if (dtTest) {
+      const sample = [
+        { name: "app.py", text: "import os\nAPI_KEY = 'sk-live-1234567890abcdef'\ndef f(x):\n    os.system('ls ' + x)\n" },
+        { name: "util.js", text: "function f(a) { if (a == null) { return a; } }\n" },
+      ];
+      setTimeout(() => {
+        if (dtTest === "2") {
+          const data = new DataTransfer();
+          for (const s of sample) data.items.add(new File([s.text], s.name, { type: "text/plain" }));
+          document.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true }));
+        } else {
+          startScan(sample.map(s => ({ path: s.name, text: s.text })));
+        }
+      }, 400);
+    }
+  } catch (e) {
+    toast("初始化失败：" + e.message);
+  }
+}
+
+/* ---------------- 最近目录 ---------------- */
+function recentList() {
+  try { return JSON.parse(localStorage.getItem("codefix-recent") || "[]"); } catch { return []; }
+}
+function pushRecent(p) {
+  const list = [p, ...recentList().filter(x => x !== p)].slice(0, 6);
+  localStorage.setItem("codefix-recent", JSON.stringify(list));
+  renderRecent();
+}
+function renderRecent() {
+  const list = recentList();
+  $("recentWrap").style.display = list.length ? "" : "none";
+  $("recentList").innerHTML = list.map(p =>
+    `<button data-path="${esc(p)}" title="${esc(p)}">${esc(p)}</button>`).join("");
+  $("recentList").querySelectorAll("button").forEach(b => {
+    b.onclick = () => { $("pathInput").value = b.dataset.path; startScan(); };
+  });
+}
+
+/* ---------------- 扫描 ---------------- */
+$("pickBtn").onclick = async () => {
+  const r = await api("/api/pick-dir", {});
+  if (r.path) { $("pathInput").value = r.path; startScan(); }
+};
+$("dropZone").onclick = () => $("pickBtn").click();
+$("scanBtn").onclick = () => startScan();
+$("pathInput").addEventListener("keydown", e => { if (e.key === "Enter") startScan(); });
+
+/* ---------------- 拖放 ----------------
+   浏览器不给拖入文件的绝对路径（Chromium 早就删了 File.path，Electron 才有），
+   所以窗口内拖放只能把内容读出来传走 —— 能查、不能就地改。
+   要拿到真实路径、能就地修复，得把文件夹拖到桌面图标或 exe 上（走命令行参数）。
+   拖放的三条硬规矩：
+     1. dragover / drop 必须 preventDefault，否则浏览器会直接把文件当页面打开；
+     2. webkitGetAsEntry() 只能在 drop 事件里同步调用，await 之后就失效了；
+     3. readEntries() 一次最多返回 100 条，必须循环读到返回空数组为止。 */
+const CODE_EXTS = new Set();
+const EXCLUDE_DIRS = new Set();
+const DROP_MAX_FILES = 4000;
+const DROP_MAX_CHARS = 40 * 1024 * 1024;
+const DROP_MAX_FILE_BYTES = 2 * 1024 * 1024;
+const DROP_MAX_ENTRIES = 30000;      // 遍历上限，防止空目录海把页面卡死
+
+const extOf = (name) => {
+  const i = name.lastIndexOf(".");
+  return i < 0 ? "" : name.slice(i).toLowerCase();
+};
+
+async function readEntry(entry, out, budget) {
+  if (out.length >= DROP_MAX_FILES || budget.chars >= DROP_MAX_CHARS) return;
+  if (budget.entries++ > DROP_MAX_ENTRIES) return;
+  if (entry.isFile) {
+    if (!CODE_EXTS.has(extOf(entry.name))) return;
+    let file;
+    try { file = await new Promise((res, rej) => entry.file(res, rej)); } catch { return; }
+    if (!file.size || file.size > DROP_MAX_FILE_BYTES) return;
+    const text = await file.text();
+    if (!text) return;
+    budget.chars += text.length;
+    out.push({ path: entry.fullPath.replace(/^\//, ""), text });
+    if (out.length % 50 === 0) setReading(`已读取 ${out.length} 个文件…`);
+  } else if (entry.isDirectory) {
+    // 跳过 .venv / node_modules / edge-profile 这类目录。不跳的话，
+    // 拖一个带虚拟环境的项目进来，几秒钟就把 40 MB 上限撞满然后报错。
+    if (EXCLUDE_DIRS.has(entry.name)) return;
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) break;
+      for (const child of batch) await readEntry(child, out, budget);
+    }
+  }
+}
+
+function setReading(text) {
+  $("scanLog").textContent = text;
+}
+
+function showReading(name) {
+  $("emptyView").style.display = "none";
+  $("resultView").style.display = "none";
+  $("scanView").style.display = "grid";
+  $("scanPath").textContent = name;
+  $("scanBar").style.width = "0%";
+  $("scanLog").textContent = "遍历目录…";
+  setStatus("读取中", true);
+}
+
+function endReading() {
+  $("scanView").style.display = "none";
+  $("emptyView").style.display = "grid";
+  setStatus("就绪", false);
+}
+
+let dragDepth = 0;
+const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+
+document.addEventListener("dragenter", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  document.body.classList.add("dragging");
+});
+document.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener("dragleave", (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); }
+});
+document.addEventListener("drop", async (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove("dragging");
+  if (state.scanning) { toast("正在审查，等这一轮结束再拖", 3000); return; }
+
+  // 同步取出 entry：异步之后 DataTransferItem 就作废了
+  const entries = Array.from(e.dataTransfer.items || [])
+    .map(it => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+    .filter(Boolean);
+
+  const name = entries.length === 1 ? entries[0].name
+    : `${entries.length} 个条目`;
+
+  // 读取大目录要几秒，中间必须让用户看见在动，否则就是"拖进去没反应"
+  state.scanning = true;
+  showReading(`正在读取「${name}」…`);
+  const out = [];
+  const budget = { chars: 0, entries: 0 };
+  let over = false;
+  try {
+    if (entries.length) {
+      for (const entry of entries) await readEntry(entry, out, budget);
+    } else {
+      // 老浏览器 / 某些来源拿不到 entry，退回 files（没有目录结构，只有文件名）
+      for (const file of Array.from(e.dataTransfer.files || [])) {
+        if (!CODE_EXTS.has(extOf(file.name)) || !file.size || file.size > DROP_MAX_FILE_BYTES) continue;
+        const text = await file.text();
+        if (!text) continue;
+        budget.chars += text.length;
+        out.push({ path: file.name, text });
+      }
+    }
+    over = budget.chars >= DROP_MAX_CHARS;
+  } catch (err) {
+    state.scanning = false;
+    endReading();
+    toast("读取拖入的文件失败：" + err.message, 4000);
+    return;
+  }
+  state.scanning = false;
+
+  if (!out.length) {
+    endReading();
+    toast("没找到可审查的代码文件（支持 " + CODE_EXTS.size + " 种扩展名）", 3600);
+    return;
+  }
+  if (over) {
+    endReading();
+    toast(`文件太多，已读到 ${Math.round(budget.chars / 1024 / 1024)} MB 就停了。这么大的项目请用「选择目录」直接扫磁盘`, 6000);
+    return;
+  }
+  startScan(out);
+});
+
+async function startScan(dropped = null) {
+  if (state.scanning) return;
+  const inline = Array.isArray(dropped) && dropped.length > 0;
+  let path = "";
+  if (!inline) {
+    path = $("pathInput").value.trim();
+    if (!path) { toast("先填一个项目路径"); return; }
+  }
+
+  state.scanning = true;
+  state.selected = null;
+  closeDrawer();
+  $("emptyView").style.display = "none";
+  $("resultView").style.display = "none";
+  $("scanView").style.display = "grid";
+  $("scanPath").textContent = inline ? `拖入的 ${dropped.length} 个文件` : path;
+  $("scanBar").style.width = "0%";
+  $("scanLog").textContent = inline ? "读取文件…" : "收集文件…";
+  setStatus("审查中", true);
+  $("scanBtn").disabled = true;
+
+  try {
+    const opts = {
+      minSeverity: $("optSeverity").value,
+      minConfidence: $("optConfidence").value,
+      duplication: $("optDup").value === "1",
+      maxLineLength: Number($("optMaxLine").value),
+    };
+    const { jobId } = inline
+      ? await api("/api/scan-inline", { files: dropped, ...opts })
+      : await api("/api/scan", { path, ...opts });
+    await pollJob(jobId, (job) => {
+      const pct = job.total ? Math.round(job.done / job.total * 100) : 0;
+      $("scanBar").style.width = Math.max(4, pct) + "%";
+      $("scanLog").textContent = job.total ? `已分析 ${job.done} / ${job.total} 个文件` : "收集文件…";
+    });
+    const res = await api(`/api/job/${jobId}/result`);
+    state.result = res;
+    // 拖入的文件没有真实路径，记进「最近打开」也没法再打开
+    if (!inline) pushRecent(path);
+    showResults();
+  } catch (e) {
+    toast("审查失败：" + e.message, 4000);
+    $("emptyView").style.display = "grid";
+    $("scanView").style.display = "none";
+  } finally {
+    state.scanning = false;
+    $("scanBtn").disabled = false;
+    setStatus("就绪", false);
+  }
+}
+
+async function pollJob(jobId, onTick) {
+  for (;;) {
+    const job = await api(`/api/job/${jobId}`);
+    if (job.status === "error") throw new Error(job.error || "任务失败");
+    onTick?.(job);
+    if (job.status === "done") return job;
+    await new Promise(r => setTimeout(r, 180));
+  }
+}
+
+/* ---------------- 结果渲染 ---------------- */
+function showResults() {
+  const r = state.result;
+  $("emptyView").style.display = "none";
+  $("scanView").style.display = "none";
+  $("resultView").style.display = "block";
+  $("roNotice").style.display = r.readonly ? "flex" : "none";
+  $("fixBtn").disabled = !!r.readonly;
+  renderStats();
+  renderChips();
+  renderList();
+  $("statusMeta").textContent =
+    `${fmt(r.fileCount)} 个文件 · ${fmt(r.lineCount)} 行 · 用时 ${Math.round(r.durationMs)} ms · 命中 ${r.stats.ruleHits} 条规则`;
+}
+
+function scoreColor(score) {
+  if (score >= 85) return "var(--ok)";
+  if (score >= 70) return "var(--major)";
+  return "var(--blocker)";
+}
+
+function renderStats() {
+  const r = state.result;
+  const sev = r.stats.bySeverity || {};
+  const c = 2 * Math.PI * 24;
+  const offset = c * (1 - r.score / 100);
+  $("statRow").innerHTML = `
+    <div class="card score-card">
+      <svg class="ring" viewBox="0 0 58 58">
+        <circle class="bgc" cx="29" cy="29" r="24"></circle>
+        <circle class="fg" cx="29" cy="29" r="24" stroke="${scoreColor(r.score)}"
+          stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+      </svg>
+      <div class="score-txt"><b style="color:${scoreColor(r.score)}">${r.score}</b>
+        <span>健康分 ${r.grade}</span></div>
+    </div>
+    <div class="card"><div class="k">问题总数</div><div class="v">${fmt(r.issues.length)}</div></div>
+    <div class="card"><div class="k">阻断 / 严重</div>
+      <div class="v" style="color:var(--blocker)">${fmt((sev.blocker||0)+(sev.critical||0))}</div></div>
+    <div class="card"><div class="k">确定问题</div>
+      <div class="v">${fmt((r.stats.byConfidence||{}).confirmed || 0)}</div></div>
+    <div class="card"><div class="k">涉及文件</div>
+      <div class="v">${fmt(new Set(r.issues.map(i=>i.file)).size)}</div></div>`;
+}
+
+function renderChips() {
+  const r = state.result;
+  const sev = r.stats.bySeverity || {};
+  const conf = r.stats.byConfidence || {};
+  const sevChips = SEVS.map(s => `
+    <button class="chip" data-kind="sev" data-val="${s}" aria-pressed="${state.filter.sev.has(s)}">
+      <i class="dot" style="background:var(--${s})"></i>${SEV_LABEL[s]} ${sev[s]||0}
+    </button>`).join("");
+  const confChips = ["confirmed","likely","heuristic"].map(c => `
+    <button class="chip" data-kind="conf" data-val="${c}" aria-pressed="${state.filter.conf.has(c)}"
+      style="color:${c==='confirmed'?'var(--ok)':c==='likely'?'var(--major)':'var(--muted)'}">
+      ${CONF_LABEL[c]} ${conf[c]||0}
+    </button>`).join("");
+  $("chips").innerHTML = sevChips + `<span style="width:10px"></span>` + confChips;
+  $("chips").querySelectorAll(".chip").forEach(btn => {
+    btn.onclick = () => {
+      const set = state.filter[btn.dataset.kind];
+      const v = btn.dataset.val;
+      set.has(v) ? set.delete(v) : set.add(v);
+      renderChips(); renderList();
+    };
+  });
+}
+
+function visibleIssues() {
+  const { sev, conf, q } = state.filter;
+  const query = q.trim().toLowerCase();
+  return state.result.issues.filter(i => {
+    if (!sev.has(i.severity)) return false;
+    if (!conf.has(i.confidence)) return false;
+    if (!query) return true;
+    return (i.file + " " + i.rule + " " + i.title + " " + i.message).toLowerCase().includes(query);
+  });
+}
+
+function renderList() {
+  const issues = visibleIssues();
+  const wrap = $("listWrap");
+  if (!issues.length) {
+    wrap.innerHTML = `<div class="empty-filter">没有匹配的问题，试着放宽筛选条件</div>`;
+    return;
+  }
+  const groups = new Map();
+  for (const i of issues) {
+    const key = state.group === "file" ? i.file : i.rule + " " + i.title;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(i);
+  }
+  let html = "";
+  for (const [key, items] of groups) {
+    const worst = items.reduce((a, b) => SEVS.indexOf(b.severity) < SEVS.indexOf(a.severity) ? b : a, items[0]);
+    const label = state.group === "file" ? key : `${key} · ${items.length} 处`;
+    html += `<details class="group" ${items.length <= 30 ? "open" : ""}>
+      <summary>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
+        <span class="sev s-${worst.severity}" style="margin:0">${SEV_LABEL[worst.severity]}</span>
+        <span>${esc(label)}</span>
+        <span class="gcount">${items.length} 条</span>
+      </summary>`;
+    for (const i of items) {
+      html += `<div class="row" data-key="${esc(i.rule)}:${esc(i.file)}:${i.line}">
+        <span class="sev s-${i.severity}">${SEV_LABEL[i.severity]}</span>
+        <div class="row-main">
+          <div class="row-title">${esc(i.title)}
+            <span class="rule-id">${esc(i.rule)}</span>
+            <span class="conf c-${i.confidence}">${CONF_LABEL[i.confidence]}</span>
+          </div>
+          <div class="row-msg">${esc(i.message)}</div>
+        </div>
+        <div class="row-loc">${state.group === "file" ? i.line : esc(i.file.split("/").pop()) + ":" + i.line}</div>
+      </div>`;
+    }
+    html += `</details>`;
+  }
+  wrap.innerHTML = html;
+  wrap.querySelectorAll(".row").forEach(row => {
+    row.onclick = () => {
+      wrap.querySelectorAll(".row.sel").forEach(el => el.classList.remove("sel"));
+      row.classList.add("sel");
+      const [rule, ...rest] = row.dataset.key.split(":");
+      const line = Number(rest.pop());
+      const file = rest.join(":");
+      const issue = state.result.issues.find(i => i.rule === rule && i.file === file && i.line === line);
+      if (issue) openDetail(issue);
+    };
+  });
+}
+
+$("searchInput").addEventListener("input", e => {
+  state.filter.q = e.target.value;
+  renderList();
+});
+document.querySelectorAll("#groupSeg button").forEach(btn => {
+  btn.onclick = () => {
+    state.group = btn.dataset.group;
+    document.querySelectorAll("#groupSeg button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b === btn)));
+    renderList();
+  };
+});
+
+/* ---------------- 详情 ---------------- */
+async function openDetail(issue) {
+  state.selected = issue;
+  $("drawer").classList.add("open");
+  document.body.classList.add("drawer-open");
+  $("dTitle").innerHTML = `${esc(issue.title)}
+    <span class="rule-id" style="margin-left:6px">${esc(issue.rule)}</span>`;
+  const refs = (issue.refs || []).length
+    ? `<a href="#" style="color:var(--accent)">${esc(issue.refs[0])}</a>` : "—";
+  $("dBody").innerHTML = `
+    <dl class="kv">
+      <dt>级别</dt><dd><span class="sev s-${issue.severity}" style="display:inline-block">${SEV_LABEL[issue.severity]}</span></dd>
+      <dt>置信度</dt><dd><span class="conf c-${issue.confidence}">${CONF_LABEL[issue.confidence]}</span></dd>
+      <dt>类别</dt><dd>${CAT_LABEL[issue.category] || issue.category}</dd>
+      <dt>位置</dt><dd style="font-family:ui-monospace,monospace">${esc(issue.file)}:${issue.line}:${issue.column}</dd>
+      <dt>CWE</dt><dd>${issue.cwe ? esc(issue.cwe) : "—"}</dd>
+      <dt>依据</dt><dd>${refs}</dd>
+    </dl>
+    <div style="font-size:12.5px;line-height:1.7;margin-bottom:14px">${esc(issue.message)}</div>
+    ${issue.fix ? `<div class="fixbox"><b>修复建议</b>${esc(issue.fix)}</div>` : ""}
+    <div class="sec-title" style="margin:14px 0 6px">上下文</div>
+    <pre class="code" id="codeBox">加载中…</pre>`;
+  if (state.demo) {
+    $("codeBox").textContent = "演示模式：不读取真实文件。\n实际扫描时，这里会显示问题所在行前后 10 行的源码，命中行高亮。";
+    return;
+  }
+  try {
+    const snip = await api(`/api/snippet?file=${encodeURIComponent(issue.file)}&line=${issue.line}&ctx=10`);
+    if (snip.lines && snip.lines.length) {
+      $("codeBox").innerHTML = snip.lines.map(l =>
+        `<div class="ln ${l.no === issue.line ? "hit" : ""}"><span class="no">${l.no}</span><span class="tx">${esc(l.text)}</span></div>`
+      ).join("");
+    } else {
+      $("codeBox").textContent = snip.error || "无法读取文件（可能已被移动）";
+    }
+  } catch {
+    $("codeBox").textContent = "无法读取文件内容";
+  }
+}
+function closeDrawer() {
+  $("drawer").classList.remove("open");
+  document.body.classList.remove("drawer-open");
+  state.selected = null;
+}
+$("dClose").onclick = closeDrawer;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeDrawer(); closeModal(); }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault(); $("searchInput")?.focus();
+  }
+});
+
+/* ---------------- 修复 ---------------- */
+let fixTier = "safe";
+$("fixBtn").onclick = () => openFixPreview(fixTier);
+
+async function openFixPreview(tier) {
+  // 拖入的是内存副本，改它没有任何意义。不拦的话用户点完「修复」什么也没发生，
+  // 只会以为工具坏了 —— 直接说清楚该怎么做。
+  if (state.result?.readonly) {
+    toast("拖入的是副本，改不到磁盘上的文件。要就地修复，请用「选择目录」或把文件夹拖到桌面图标", 5000);
+    return;
+  }
+  const path = $("pathInput").value.trim();
+  if (!path) { toast("先选一个目录"); return; }
+  fixTier = tier;
+  setStatus("生成修复方案", true);
+  try {
+    const { jobId } = await api("/api/fix", { path, write: false, tier });
+    await pollJob(jobId);
+    const res = await api(`/api/job/${jobId}/result`);
+    if (!res.files.length) {
+      // 安全档为空、但确实存在「要 review 才修」的改动时，自动切到待确认档。
+      // 原先这里只弹一句「切到包含待确认看看」—— 可那个 tab 只存在于弹窗里，
+      // 弹窗没打开就等于让用户去找一个没渲染出来的按钮。
+      if (tier === "safe" && res.skippedTotal > 0) {
+        await openFixPreview("review");
+        return;
+      }
+      toast("没有可自动修复的问题", 3600);
+      return;
+    }
+    if (state.previewDone) {           // 设计预览用：?fixdemo=done
+      state.previewDone = false;
+      showFixDone({ ...res, canUndo: true }, path);
+      return;
+    }
+    openFixModal(res, path);
+  } catch (e) {
+    toast("修复失败：" + e.message, 4000);
+  } finally {
+    setStatus("就绪", false);
+  }
+}
+
+function diffHtml(diff) {
+  return diff.split("\n").map(line => {
+    const cls = line.startsWith("+") && !line.startsWith("+++") ? "add"
+      : line.startsWith("-") && !line.startsWith("---") ? "del"
+      : line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++") ? "meta" : "";
+    return `<span class="${cls}">${esc(line) || " "}</span>`;
+  }).join("\n");
+}
+
+function patchHtml(p) {
+  const tier = p.tier === "safe" ? "safe" : "review";
+  const tierLabel = p.tier === "safe" ? "安全" : "待确认";
+  const minus = `<span class="d">- ${esc(p.before.trim())}</span>`;
+  const plus = p.dropLine
+    ? `<span class="a">+ （整行删除）</span>`
+    : `<span class="a">+ ${esc(p.after.trim())}</span>`;
+  return `<div class="patch">
+    <div class="ph">
+      <span class="rid">第 ${p.line} 行 · ${esc(p.rule)}</span>
+      <span class="tier ${tier}">${tierLabel}</span>
+      <span>${esc(p.title || "")}</span>
+    </div>
+    <div class="pl">${minus}\n${plus}</div>
+    ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+  </div>`;
+}
+
+function skippedHtml(list) {
+  if (!list || !list.length) return "";
+  const groups = new Map();
+  for (const s of list) {
+    if (!groups.has(s.reason)) groups.set(s.reason, new Map());
+    const m = groups.get(s.reason);
+    m.set(s.rule, (m.get(s.rule) || 0) + 1);
+  }
+  const rows = [...groups.entries()].map(([reason, rules]) => {
+    const ids = [...rules.entries()].sort()
+      .map(([rid, n]) => `<span class="rid">${esc(rid)}</span>×${n}`).join("、");
+    return `<div class="sr">${ids}<br><span>${esc(reason)}</span></div>`;
+  }).join("");
+  return `<div class="skipbox"><b>另有 ${list.length} 处命中可修复规则，但这次没动</b>
+    <div class="note" style="margin-top:4px">宁可不动，也不做证明不了的改动。</div>${rows}</div>`;
+}
+
+function openFixModal(res, path) {
+  const safeCount = res.files.reduce((n, f) => n + f.patches.filter(p => p.tier === "safe").length, 0);
+  const reviewCount = res.totalFixes - safeCount;
+  $("modalTitle").textContent = `修复方案 · ${res.totalFixes} 处规则修复`;
+
+  const body = [];
+  body.push(`<div class="tiertabs">
+      <button class="${res.tier === "safe" ? "on" : ""}" data-tier="safe"${safeCount ? "" : ` disabled title="安全档没有可改的"`}>安全修复（${safeCount}）</button>
+      <button class="${res.tier === "review" ? "on" : ""}" data-tier="review">包含待确认（+${reviewCount}）</button>
+    </div>`);
+  body.push(`<div class="note" style="margin-bottom:10px">
+      安全 = 语义等价或纯格式，可直接落盘；待确认 = 方向明确但会改变行为，请先看理由。
+      每处改动都会在写盘前做「语法校验 + 复扫」，验证不过自动整文件回滚。</div>`);
+  if (res.reverted && res.reverted.length) {
+    body.push(`<div class="revertbox">${res.reverted.length} 个文件验证未通过，已回滚：<br>
+      ${res.reverted.map(esc).join("<br>")}</div>`);
+  }
+  for (const f of res.files) {
+    const v = f.verify || "";
+    const vLabel = { ok: "✓ 验证通过", warn: "✓ 通过（有提示）", fail: "✗ 验证未通过" }[v] || "";
+    const parts = [];
+    parts.push(`<div class="fix-file">
+      <div class="fh">${esc(f.path)}
+        ${vLabel ? `<span class="vbadge ${v}">${vLabel}</span>` : ""}
+        <span>${f.patches.length} 处${f.format.length ? " + " + f.format.length + " 处格式" : ""}</span>
+      </div>`);
+    if (f.verifyNotes && f.verifyNotes.length) {
+      parts.push(`<div class="patch"><div class="note">${f.verifyNotes.map(esc).join("<br>")}</div></div>`);
+    }
+    f.patches.forEach(p => parts.push(patchHtml(p)));
+    if (f.format && f.format.length) {
+      parts.push(`<div class="patch"><div class="ph"><span class="rid">格式规范化</span>
+        <span class="tier safe">安全</span></div>
+        <div class="note">${f.format.map(esc).join("、")}</div></div>`);
+    }
+    if (f.diff) parts.push(`<div class="diff">${diffHtml(f.diff)}</div>`);
+    parts.push("</div>");
+    body.push(parts.join(""));
+  }
+  body.push(skippedHtml(res.skipped));
+  $("modalBody").innerHTML = body.join("");
+  $("modalBody").querySelectorAll(".tiertabs button").forEach(btn => {
+    btn.onclick = () => { closeModal(); openFixPreview(btn.dataset.tier); };
+  });
+  $("modalFoot").innerHTML = `
+    <button class="btn" id="mCancel">取消</button>
+    <button class="btn primary" id="mConfirm">确认修复并备份</button>`;
+  $("modal").classList.add("open");
+  $("mCancel").onclick = closeModal;
+  $("mConfirm").onclick = async () => {
+    $("mConfirm").disabled = true;
+    $("mConfirm").textContent = "修复中…";
+    try {
+      const { jobId } = await api("/api/fix", { path, write: true, tier: res.tier });
+      await pollJob(jobId);
+      const r = await api(`/api/job/${jobId}/result`);
+      closeModal();
+      showFixDone(r, path);
+      startScan();
+    } catch (e) {
+      toast("修复失败：" + e.message, 4000);
+      $("mConfirm").disabled = false;
+      $("mConfirm").textContent = "确认修复并备份";
+    }
+  };
+}
+
+function showFixDone(r, path) {
+  const reverted = (r.reverted || []).length;
+  const skipped = (r.skipped || []).length;
+  $("modalTitle").textContent = "修复完成";
+  $("modalBody").innerHTML = `
+    <div class="donebox">
+      <div>问题数 <span class="big">${r.before.issues}</span>
+        → <span class="big" style="color:var(--ok)">${r.after ? r.after.issues : "—"}</span>
+        ，健康分 ${r.before.score} → ${r.after ? r.after.score : "—"}</div>
+      <div style="color:var(--muted);font-size:12px">
+        写入 ${r.totalFixes} 处规则修复 + ${r.totalFormat} 处格式规范化；
+        原文件已备份到 <code>${esc(r.backupDir || ".codefix-backup/")}</code>
+        ${reverted ? `<br><span style="color:var(--blocker)">${reverted} 个文件验证未通过，已整文件回滚</span>` : ""}
+        ${skipped ? `<br>另有 ${skipped} 处没动（见下）` : ""}
+      </div>
+    </div>
+    ${skippedHtml(r.skipped)}`;
+  $("modalFoot").innerHTML = `
+    ${r.canUndo ? `<button class="btn" id="mUndo">撤销这次修复</button>` : ""}
+    <button class="btn primary" id="mOk2">完成</button>`;
+  $("modal").classList.add("open");
+  $("mOk2").onclick = closeModal;
+  if (r.canUndo) {
+    $("mUndo").onclick = async () => {
+      $("mUndo").disabled = true;
+      $("mUndo").textContent = "撤销中…";
+      try {
+        const u = await api("/api/undo", { path });
+        if (u.error) { toast(u.error, 3600); return; }
+        closeModal();
+        toast(`已撤销，还原 ${u.restored.length} 个文件`, 4000);
+        startScan();
+      } catch (e) {
+        toast("撤销失败：" + e.message, 4000);
+        $("mUndo").disabled = false;
+        $("mUndo").textContent = "撤销这次修复";
+      }
+    };
+  }
+}
+function closeModal() { $("modal").classList.remove("open"); }
+$("modalClose").onclick = closeModal;
+
+/* ---------------- 导出 ---------------- */
+$("exportBtn").onclick = async () => {
+  const path = $("pathInput").value.trim();
+  setStatus("导出报告", true);
+  try {
+    const r = await api("/api/export", { path, format: "html", result: state.result });
+    if (r.error) { toast(r.error); return; }
+    toast("已导出：" + r.path, 4200);
+  } catch (e) {
+    toast("导出失败：" + e.message);
+  } finally {
+    setStatus("就绪", false);
+  }
+};
+
+/* ---------------- 提交前拦截（pre-commit 钩子） ---------------- */
+async function openHookModal() {
+  const path = $("pathInput").value.trim();
+  $("modalTitle").textContent = "提交前拦截";
+  $("modalFoot").innerHTML = `<button class="btn" id="mClose">关闭</button>`;
+  $("modal").classList.add("open");
+  $("mClose").onclick = closeModal;
+
+  if (!path) {
+    $("modalBody").innerHTML = `
+      <div class="hintline">先在左上角选一个 git 仓库目录，再来装钩子。</div>`;
+    return;
+  }
+  $("modalBody").innerHTML = `<div style="color:var(--muted);font-size:13px">正在读取…</div>`;
+  let h;
+  try {
+    h = await api("/api/hook?path=" + encodeURIComponent(path));
+  } catch (e) {
+    $("modalBody").innerHTML = `<div class="hinterr">读不到钩子状态：${esc(e.message)}</div>`;
+    return;
+  }
+  if (!h.git) {
+    $("modalBody").innerHTML = `
+      <div class="hinterr">这个目录不是 git 仓库，装不了 pre-commit 钩子。</div>
+      <div class="hintline">换个仓库根目录再试；或者先 <code>git init</code>。</div>`;
+    return;
+  }
+
+  const badge = !h.installed
+    ? `<span class="conf c-heuristic">未安装</span>`
+    : !h.managed
+      ? `<span class="conf c-likely">已有别人的钩子</span>`
+      : h.mode === "autofix"
+        ? `<span class="conf c-confirmed">已启用 · 自动修复</span>`
+        : `<span class="conf c-confirmed">已启用 · 只检查</span>`;
+
+  const rows = [
+    `<div class="hookrow"><span>状态</span><b>${badge}</b></div>`,
+    h.installed ? `<div class="hookrow"><span>位置</span><code>${esc(h.hookPath)}</code></div>` : "",
+    h.installed && h.managed ? `<div class="hookrow"><span>模式</span><b>${h.mode === "autofix" ? "修好并重新暂存" : "只检查并拦下"}</b></div>` : "",
+    h.gate ? `<div class="hookrow"><span>额外闸门</span><b>${esc(h.gate)} 及以上（置信度确定）</b></div>` : "",
+    h.installed && h.managed
+      ? `<div class="hookrow"><span>备份忽略</span><b>${h.excluded ? ".codefix-backup/ 已忽略" : "未忽略（重装可修）"}</b></div>`
+      : "",
+    h.legacy ? `<div class="hookrow"><span>串联</span><b>原有钩子已备份，会先跑它</b></div>` : "",
+  ].join("");
+
+  $("modalBody").innerHTML = `
+    ${rows}
+    <div class="hooknote">
+      钩子只查<b>暂存区</b>（别人的历史债不拦你的提交），只拦<b>能自动修复</b>的问题；
+      解释器或入口找不到时一律放行，不会把提交卡死。
+      真要跳过：<code>git commit --no-verify</code>。
+    </div>`;
+
+  if (h.installed && h.managed) {
+    $("modalFoot").innerHTML = `
+      <button class="btn" id="mMode">换成${h.mode === "autofix" ? "只检查" : "自动修复"}</button>
+      <button class="btn" id="mUninstall">卸载</button>
+      <button class="btn primary" id="mClose2">关闭</button>`;
+    $("mClose2").onclick = closeModal;
+    $("mMode").onclick = () => applyHook(path, "install", h.mode === "autofix" ? "check" : "autofix");
+    $("mUninstall").onclick = () => applyHook(path, "uninstall");
+  } else {
+    $("modalFoot").innerHTML = `
+      <button class="btn" id="mInstall2">自动修复模式</button>
+      <button class="btn primary" id="mInstall1">装（只检查）</button>`;
+    $("mInstall1").onclick = () => applyHook(path, "install", "check");
+    $("mInstall2").onclick = () => applyHook(path, "install", "autofix");
+  }
+}
+
+async function applyHook(path, action, mode) {
+  const foot = $("modalFoot");
+  const label = action === "uninstall" ? "卸载中…" : "安装中…";
+  foot.querySelectorAll("button").forEach(b => (b.disabled = true));
+  foot.insertAdjacentHTML("afterbegin", `<span style="color:var(--muted);font-size:12px">${label}</span>`);
+  try {
+    const r = await api("/api/hook", { path, action, mode });
+    if (r.error) { toast(r.error, 4200); return; }
+    if (action === "uninstall") {
+      toast(r.restored ? "已卸载，原来的钩子已还原" : "已卸载", 3600);
+    } else {
+      toast(r.mode === "autofix" ? "已启用：提交前自动修好并重新暂存" : "已启用：提交前只检查并拦下", 3600);
+    }
+    closeModal();
+    openHookModal();
+  } catch (e) {
+    toast("操作失败：" + e.message, 4000);
+  }
+}
+
+$("hookBtn").onclick = openHookModal;
+
+/* ---------------- 帮助 ---------------- */
+$("helpBtn").onclick = () => {
+  $("modalTitle").textContent = "怎么用";
+  $("modalBody").innerHTML = `
+    <div style="font-size:13px;line-height:1.9">
+      <p><b>1. 选目录</b> — 点侧栏文件夹图标，或直接把文件夹拖进窗口。</p>
+      <p><b>2. 看结果</b> — 左侧按文件/规则分组；顶部 chips 按级别和置信度筛。
+         <span class="conf c-confirmed">确定</span> 是可直接采信的问题，
+         <span class="conf c-likely">很可能</span> 需要你确认上下文，
+         <span class="conf c-heuristic">启发式</span> 是可维护性提示。</p>
+      <p><b>3. 看细节</b> — 点任意一条，右侧给出 CWE 编号、修复建议和上下文代码。</p>
+      <p><b>4. 修复</b> — 修复弹窗分两档：「安全」只做语义等价或纯格式的改动，
+         「包含待确认」再加会改变行为的修复，每条都写明理由。
+         落盘前会做「语法校验 + 复扫」，不过就整文件回滚；原文件备份到
+         <code>.codefix-backup/</code>，改错了可以一键撤销。
+         弹窗底部会列出「命中规则但这次没动」的地方和原因。</p>
+      <p><b>5. 忽略误报</b> — 在该行加注释：
+         <code># codefix: ignore</code> 或 <code># codefix: ignore=PY-SEC-001</code>；
+         整文件用 <code>codefix: ignore-file</code>。</p>
+      <p style="color:var(--muted)">全部计算在本机完成，不发起任何外部网络请求。</p>
+    </div>`;
+  $("modalFoot").innerHTML = `<button class="btn primary" id="mOk">知道了</button>`;
+  $("modal").classList.add("open");
+  $("mOk").onclick = closeModal;
+};
+
+boot();
+</script>
+</body>
+</html>

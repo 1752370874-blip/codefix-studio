@@ -1,0 +1,16 @@
+{
+  "exclude": [
+    "demo_project/*",
+    "eval/*",
+    "tests/*",
+    "ruledb/*",
+    "reports/*",
+    ".codefix-backup/*"
+  ],
+  "maxLineLength": 120,
+  "maxFileLines": 800,
+  "minSeverity": "info",
+  "failOn": "critical",
+  "duplication": true,
+  "jobs": 8
+}

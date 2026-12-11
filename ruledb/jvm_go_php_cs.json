@@ -1,0 +1,1206 @@
+{
+ "version": "1.0.0",
+ "title": "Java / Kotlin / Go / PHP / C#",
+ "count": 81,
+ "rules": [
+  {
+   "id": "JV-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-78",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "Runtime.exec 命令执行",
+   "pat": "Runtime\\.getRuntime\\(\\)\\.exec\\s*\\(|\\.exec\\s*\\(\\s*[^)\\s]*\\+",
+   "skipString": true,
+   "msg": "外部命令拼接用户输入即命令注入。",
+   "fix": "用 ProcessBuilder 传参数数组，并对参数做白名单校验。"
+  },
+  {
+   "id": "JV-SEC-002",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-78",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "ProcessBuilder 参数来自外部",
+   "pat": "new\\s+ProcessBuilder\\s*\\([^)]*(request|param|input|args)",
+   "flags": "i",
+   "skipString": true,
+   "msg": "命令参数由请求数据决定，可被注入额外命令。",
+   "fix": "参数固定 + 白名单校验，不要透传原始输入。"
+  },
+  {
+   "id": "JV-SEC-003",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-89",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "SQL 字符串拼接",
+   "pat": "(executeQuery|executeUpdate|execute)\\s*\\(\\s*[\\\"'][^\\\"']*[\\\"']\\s*\\+|String\\.format\\s*\\(\\s*[\\\"'][^\\\"']*SELECT",
+   "flags": "i",
+   "msg": "拼接 SQL 会直接引入注入。",
+   "fix": "用 PreparedStatement + ? 占位符，参数 setXxx 传入。"
+  },
+  {
+   "id": "JV-SEC-004",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-502",
+   "langs": [
+    "java",
+    "kt",
+    "scala"
+   ],
+   "title": "Java 原生反序列化",
+   "pat": "ObjectInputStream|readObject\\s*\\(\\s*\\)|XMLDecoder",
+   "skipString": true,
+   "msg": "原生反序列化可被 gadget 链利用执行任意代码。",
+   "fix": "改用 JSON；必须兼容时启用 ObjectInputFilter 白名单。"
+  },
+  {
+   "id": "JV-SEC-005",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-611",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "XML 解析器未禁用外部实体",
+   "pat": "DocumentBuilderFactory\\.newInstance\\s*\\(\\)|SAXParserFactory\\.newInstance\\s*\\(\\)",
+   "msg": "默认允许 DTD/外部实体，可被 XXE 读取本地文件或 SSRF。",
+   "fix": "设置 disallow-doctype-decl=true 与 external-general-entities=false。"
+  },
+  {
+   "id": "JV-SEC-006",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-327",
+   "langs": [
+    "java",
+    "kt",
+    "scala"
+   ],
+   "title": "使用 MD5/SHA1 摘要",
+   "pat": "MessageDigest\\.getInstance\\s*\\(\\s*[\\\"'](MD5|SHA-?1)[\\\"']",
+   "flags": "i",
+   "msg": "MD5/SHA1 已不适合安全用途。",
+   "fix": "改用 SHA-256；口令用 bcrypt/argon2。"
+  },
+  {
+   "id": "JV-SEC-007",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-338",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "用非密码学随机数生成令牌",
+   "pat": "new\\s+Random\\s*\\(|Math\\.random\\s*\\(\\s*\\)",
+   "skipString": true,
+   "msg": "java.util.Random / Math.random 可预测。",
+   "fix": "改用 SecureRandom。"
+  },
+  {
+   "id": "JV-SEC-008",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-295",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "信任所有证书",
+   "pat": "checkServerTrusted\\s*\\([^)]*\\)\\s*\\{\\s*\\}|new\\s+TrustManager\\s*\\[\\s*\\]\\s*\\{\\s*\\}|HostnameVerifier\\s*\\(\\s*\\)\\s*\\{[^}]*return\\s+true",
+   "msg": "信任所有证书等于放弃 HTTPS 防护。",
+   "fix": "使用系统默认 TrustManager 与主机名校验。"
+  },
+  {
+   "id": "JV-SEC-009",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-942",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "CORS 允许任意来源",
+   "pat": "@CrossOrigin\\s*\\(\\s*(origins\\s*=\\s*)?[\\\"']\\*[\\\"']|allowedOrigins\\s*\\(\\s*[\\\"']\\*[\\\"']",
+   "msg": "任意来源跨域会放开同源策略。",
+   "fix": "配置明确的来源白名单。"
+  },
+  {
+   "id": "JV-SEC-010",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-352",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "关闭 CSRF 保护",
+   "pat": "csrf\\s*\\(\\s*\\)\\s*\\.\\s*disable|csrf\\(\\)\\.disable",
+   "msg": "关闭 CSRF 后状态变更接口可被第三方站点伪造调用。",
+   "fix": "保留 CSRF；纯 Token 接口可改用 SameSite Cookie。"
+  },
+  {
+   "id": "JV-SEC-011",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-862",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "接口完全放开鉴权",
+   "pat": "antMatchers\\s*\\(\\s*[\\\"']/\\*\\*[\\\"']\\s*\\)\\s*\\.\\s*permitAll|requestMatchers\\s*\\(\\s*[\\\"']/\\*\\*[\\\"']\\s*\\)\\s*\\.\\s*permitAll",
+   "msg": "/** permitAll 会让所有接口匿名可访问。",
+   "fix": "只放开登录、健康检查等必要路径。"
+  },
+  {
+   "id": "JV-SEC-012",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-22",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "文件路径来自请求参数",
+   "pat": "new\\s+File\\s*\\(\\s*(request\\.|param|filename|path\\s*\\+)",
+   "skipString": true,
+   "msg": "外部输入直接进文件路径会导致目录穿越。",
+   "fix": "规范化路径后校验是否在允许目录内。"
+  },
+  {
+   "id": "JV-SEC-013",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-95",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "反射调用类名可控",
+   "pat": "Class\\.forName\\s*\\(\\s*[^)\\s]|\\.invoke\\s*\\(\\s*[^)]*(request|param|input)",
+   "skipString": true,
+   "msg": "类名/方法名来自输入时可加载任意类。",
+   "fix": "用白名单映射允许的类与方法。"
+  },
+  {
+   "id": "JV-SEC-014",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-209",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "异常堆栈直接返回前端",
+   "pat": "(printStackTrace|getMessage)\\s*\\(\\s*\\)[^;\\n]{0,40}(response|return|write)",
+   "msg": "把内部异常细节返回给调用方会泄露实现信息。",
+   "fix": "统一错误响应结构，详情只写日志。"
+  },
+  {
+   "id": "JV-BUG-001",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-595",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "用 == 比较字符串内容",
+   "pat": "\\bif\\s*\\(\\s*[\\w.]+\\s*==\\s*[\\\"']|[\\\"'][^\\\"']*[\\\"']\\s*==\\s*\\w",
+   "msg": "== 比较的是引用地址，内容相同也可能为 false。",
+   "fix": "改用 equals() / Objects.equals()，或常量.equals(变量)。"
+  },
+  {
+   "id": "JV-BUG-002",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-390",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "空的 catch 块",
+   "pat": "catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}",
+   "scope": "file",
+   "msg": "空 catch 静默吞掉异常。",
+   "fix": "至少 logger.error(msg, e)，或包装成业务异常抛出。"
+  },
+  {
+   "id": "JV-BUG-003",
+   "sev": "minor",
+   "cat": "style",
+   "conf": "confirmed",
+   "cwe": "CWE-1059",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "System.out 输出",
+   "pat": "System\\.(out|err)\\.print",
+   "msg": "控制台输出无法分级采集。",
+   "fix": "改用 SLF4J。"
+  },
+  {
+   "id": "JV-BUG-004",
+   "sev": "minor",
+   "cat": "style",
+   "conf": "confirmed",
+   "cwe": "CWE-1059",
+   "langs": [
+    "java",
+    "kt",
+    "scala"
+   ],
+   "title": "printStackTrace",
+   "pat": "\\.printStackTrace\\s*\\(",
+   "msg": "直接打印堆栈绕过日志框架。",
+   "fix": "改用 logger.error(msg, e)。"
+  },
+  {
+   "id": "JV-BUG-005",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-209",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "重新抛出时丢失原始堆栈",
+   "pat": "catch\\s*\\([^)]*\\b\\w+\\b[^)]*\\)\\s*\\{[^}]*throw\\s+\\w+\\s*;",
+   "scope": "file",
+   "flags": "s",
+   "msg": "throw e 会重置堆栈，丢失真实出错位置。",
+   "fix": "改用 throw new BizException(msg, e) 保留 cause。"
+  },
+  {
+   "id": "JV-BUG-006",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "likely",
+   "cwe": "CWE-362",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "SimpleDateFormat 静态共享",
+   "pat": "static\\s+(final\\s+)?SimpleDateFormat",
+   "msg": "SimpleDateFormat 非线程安全，静态共享会在并发下产生错误结果。",
+   "fix": "改用 DateTimeFormatter（不可变且线程安全）。"
+  },
+  {
+   "id": "JV-BUG-007",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-397",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "抛出通用 RuntimeException",
+   "pat": "throw\\s+new\\s+RuntimeException\\s*\\(",
+   "msg": "调用方无法区分错误类型，只能全部捕获。",
+   "fix": "定义业务异常类型并携带错误码。"
+  },
+  {
+   "id": "JV-BUG-008",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-391",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "捕获 Throwable",
+   "pat": "catch\\s*\\(\\s*Throwable\\b",
+   "msg": "捕获 Throwable 会把 Error（OOM、栈溢出）也一起吞掉。",
+   "fix": "改为捕获 Exception，Error 应向上传播。"
+  },
+  {
+   "id": "JV-BUG-009",
+   "sev": "info",
+   "cat": "maintainability",
+   "conf": "heuristic",
+   "cwe": "CWE-1053",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "库代码调用 System.exit",
+   "pat": "System\\.exit\\s*\\(",
+   "msg": "库中退出 JVM 会让宿主无法处理。",
+   "fix": "抛异常由上层决定退出。"
+  },
+  {
+   "id": "JV-BUG-010",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-476",
+   "langs": [
+    "kt"
+   ],
+   "title": "Kotlin 强制非空断言 !!",
+   "pat": "\\w+!!(\\.|\\s*\\))",
+   "msg": "!! 在值为 null 时直接抛 NPE，比编译期检查更危险。",
+   "fix": "用 ?. / ?: 或 requireNotNull 并给出业务错误。"
+  },
+  {
+   "id": "JV-BUG-011",
+   "sev": "info",
+   "cat": "perf",
+   "conf": "heuristic",
+   "cwe": "CWE-1050",
+   "langs": [
+    "java",
+    "kt"
+   ],
+   "title": "循环中拼接字符串",
+   "pat": "for\\s*\\([^)]*\\)\\s*\\{[^}]{0,120}\\w+\\s*\\+=\\s*[\\\"']",
+   "scope": "file",
+   "flags": "s",
+   "msg": "循环里用 + 拼字符串会创建大量临时对象。",
+   "fix": "改用 StringBuilder。"
+  },
+  {
+   "id": "GO-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-78",
+   "langs": [
+    "go"
+   ],
+   "title": "通过 shell 执行命令",
+   "pat": "exec\\.Command\\s*\\(\\s*[\\\"'](sh|bash|cmd|powershell)[\\\"']",
+   "msg": "走 shell 解析，参数拼接即命令注入。",
+   "fix": "直接 exec.Command(\"binary\", args...)，不经过 shell。"
+  },
+  {
+   "id": "GO-SEC-002",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-295",
+   "langs": [
+    "go"
+   ],
+   "title": "跳过 TLS 证书校验",
+   "pat": "InsecureSkipVerify\\s*:\\s*true",
+   "msg": "跳过证书校验会让 HTTPS 失去意义。",
+   "fix": "配置正确的 RootCAs，或仅在测试构建中开启。"
+  },
+  {
+   "id": "GO-SEC-003",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-327",
+   "langs": [
+    "go"
+   ],
+   "title": "使用 md5/sha1",
+   "pat": "\\\"crypto/(md5|sha1)\\\"|\\b(md5|sha1)\\.(New|Sum)\\s*\\(",
+   "msg": "MD5/SHA1 已不适合安全用途。",
+   "fix": "改用 sha256。"
+  },
+  {
+   "id": "GO-SEC-004",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-338",
+   "langs": [
+    "go"
+   ],
+   "title": "用 math/rand 生成令牌",
+   "pat": "\\\"math/rand\\\"|rand\\.(Intn|Int63|Read)\\s*\\(",
+   "msg": "math/rand 是确定性伪随机，可被预测。",
+   "fix": "改用 crypto/rand。"
+  },
+  {
+   "id": "GO-SEC-005",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-89",
+   "langs": [
+    "go"
+   ],
+   "title": "SQL 语句格式化拼接",
+   "pat": "(Query|QueryRow|Exec)\\w*\\s*\\(\\s*fmt\\.Sprintf\\s*\\(\\s*\\\"[^\\\"]*(SELECT|INSERT|UPDATE|DELETE)",
+   "flags": "i",
+   "msg": "fmt.Sprintf 拼 SQL 会引入注入。",
+   "fix": "用 $1/? 占位符 + 参数传入。"
+  },
+  {
+   "id": "GO-SEC-006",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-79",
+   "langs": [
+    "go"
+   ],
+   "title": "template.HTML 绕过转义",
+   "pat": "template\\.HTML\\s*\\(",
+   "msg": "把字符串标记为安全 HTML，内容未净化即 XSS。",
+   "fix": "改用 template.HTMLEscapeString 或依赖默认转义。"
+  },
+  {
+   "id": "GO-SEC-007",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-614",
+   "langs": [
+    "go"
+   ],
+   "title": "Cookie 缺少安全属性",
+   "pat": "http\\.Cookie\\s*\\{[^}]*\\}",
+   "scope": "file",
+   "flags": "s",
+   "msg": "Cookie 未设置 Secure/HttpOnly 时可能被脚本窃取或明文传输。",
+   "fix": "设置 HttpOnly: true、Secure: true、SameSite。"
+  },
+  {
+   "id": "GO-SEC-008",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-489",
+   "langs": [
+    "go"
+   ],
+   "title": "Gin 运行在 debug 模式",
+   "pat": "gin\\.SetMode\\s*\\(\\s*gin\\.DebugMode",
+   "msg": "debug 模式会输出路由表与详细堆栈。",
+   "fix": "生产用 gin.ReleaseMode。"
+  },
+  {
+   "id": "GO-SEC-009",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-319",
+   "langs": [
+    "go"
+   ],
+   "title": "HTTP 服务未启用 TLS",
+   "pat": "http\\.ListenAndServe\\s*\\(",
+   "msg": "明文 HTTP 会被窃听与篡改。",
+   "fix": "用 ListenAndServeTLS，或前置反向代理终止 TLS。"
+  },
+  {
+   "id": "GO-SEC-010",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-732",
+   "langs": [
+    "go"
+   ],
+   "title": "文件权限过宽",
+   "pat": "os\\.(Chmod|OpenFile)\\s*\\([^)]*0[67]7{2}",
+   "msg": "0777/0666 让任意用户可读写。",
+   "fix": "按最小权限使用 0600 / 0644。"
+  },
+  {
+   "id": "GO-BUG-001",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-390",
+   "langs": [
+    "go"
+   ],
+   "title": "空的 err 判断分支",
+   "pat": "if\\s+err\\s*!=\\s*nil\\s*\\{\\s*\\}",
+   "scope": "file",
+   "msg": "判定到错误却什么都不做，等于丢弃错误。",
+   "fix": "返回错误或至少 log 出来。"
+  },
+  {
+   "id": "GO-BUG-002",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-391",
+   "langs": [
+    "go"
+   ],
+   "title": "显式丢弃错误",
+   "pat": "^\\s*_\\s*=\\s*\\w*[Ee]rr",
+   "msg": "丢弃 error 会掩盖失败。",
+   "fix": "处理错误，或写明为什么可以忽略。"
+  },
+  {
+   "id": "GO-BUG-003",
+   "sev": "minor",
+   "cat": "style",
+   "conf": "confirmed",
+   "cwe": "CWE-1059",
+   "langs": [
+    "go"
+   ],
+   "title": "残留 fmt.Print",
+   "pat": "\\bfmt\\.Print(ln|f)?\\s*\\(",
+   "msg": "调试输出无法分级采集。",
+   "fix": "改用 log/slog。"
+  },
+  {
+   "id": "GO-BUG-004",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "heuristic",
+   "cwe": "CWE-248",
+   "langs": [
+    "go"
+   ],
+   "title": "使用 panic",
+   "pat": "^\\s*panic\\s*\\(",
+   "msg": "panic 会跳过 defer 之外的清理，服务端应返回错误而非崩溃。",
+   "fix": "返回 error 交由上层处理。"
+  },
+  {
+   "id": "GO-BUG-005",
+   "sev": "info",
+   "cat": "maintainability",
+   "conf": "heuristic",
+   "cwe": "CWE-1053",
+   "langs": [
+    "go"
+   ],
+   "title": "库代码调用 log.Fatal/os.Exit",
+   "pat": "\\b(log\\.Fatal|os\\.Exit)\\s*\\(",
+   "msg": "库中直接退出进程会让调用方无法回收资源。",
+   "fix": "返回 error 由 main 决定退出。"
+  },
+  {
+   "id": "GO-BUG-006",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "likely",
+   "cwe": "CWE-1188",
+   "langs": [
+    "go"
+   ],
+   "title": "循环中 defer",
+   "pat": "for\\s+[^{]*\\{[^}]{0,200}defer\\s",
+   "scope": "file",
+   "flags": "s",
+   "msg": "defer 在函数返回时才执行，循环内会持续堆积资源。",
+   "fix": "把循环体抽成函数，或用显式关闭。"
+  },
+  {
+   "id": "GO-BUG-007",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "heuristic",
+   "cwe": "CWE-248",
+   "langs": [
+    "go"
+   ],
+   "title": "goroutine 未处理 panic",
+   "pat": "go\\s+func\\s*\\(\\s*\\)\\s*\\{",
+   "scope": "file",
+   "msg": "goroutine 内 panic 会直接终止进程且无法被外层 recover。",
+   "fix": "在 goroutine 内 defer recover 并记录。"
+  },
+  {
+   "id": "GO-BUG-008",
+   "sev": "info",
+   "cat": "perf",
+   "conf": "heuristic",
+   "cwe": "CWE-400",
+   "langs": [
+    "go"
+   ],
+   "title": "使用默认 HTTP 客户端",
+   "pat": "http\\.(Get|Post|Head)\\s*\\(",
+   "msg": "默认客户端没有超时，慢请求会长期占用 goroutine。",
+   "fix": "自建 http.Client 并设置 Timeout。"
+  },
+  {
+   "id": "GO-BUG-009",
+   "sev": "info",
+   "cat": "maintainability",
+   "conf": "confirmed",
+   "cwe": "CWE-477",
+   "langs": [
+    "go"
+   ],
+   "title": "使用已弃用的 ioutil",
+   "pat": "\\bioutil\\.(ReadFile|WriteFile|ReadAll)\\s*\\(",
+   "msg": "io/ioutil 自 Go 1.16 起弃用。",
+   "fix": "改用 os.ReadFile / os.WriteFile / io.ReadAll。"
+  },
+  {
+   "id": "PHP-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-95",
+   "langs": [
+    "php"
+   ],
+   "title": "eval 动态执行",
+   "pat": "(?<![\\w>])eval\\s*\\(",
+   "skipString": true,
+   "msg": "eval 执行任意 PHP 代码。",
+   "fix": "改用显式函数分发。"
+  },
+  {
+   "id": "PHP-SEC-002",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-78",
+   "langs": [
+    "php"
+   ],
+   "title": "命令执行函数",
+   "pat": "(?<![\\w>])(system|exec|shell_exec|passthru|popen|proc_open)\\s*\\(",
+   "skipString": true,
+   "msg": "这些函数直接调用 shell，拼接输入即命令注入。",
+   "fix": "用 escapeshellarg 转义，或改用不经过 shell 的 API。"
+  },
+  {
+   "id": "PHP-SEC-003",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-98",
+   "langs": [
+    "php"
+   ],
+   "title": "文件包含来自外部输入",
+   "pat": "(include|require)(_once)?\\s*\\(?\\s*\\$_(GET|POST|REQUEST|COOKIE)",
+   "msg": "包含路径可控会导致任意文件包含与代码执行。",
+   "fix": "用白名单映射，禁止直接把请求参数当路径。"
+  },
+  {
+   "id": "PHP-SEC-004",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-502",
+   "langs": [
+    "php"
+   ],
+   "title": "unserialize 反序列化",
+   "pat": "\\bunserialize\\s*\\(",
+   "msg": "反序列化不可信数据可触发对象注入与代码执行。",
+   "fix": "改用 json_decode；必须兼容时用 allowed_classes 白名单。"
+  },
+  {
+   "id": "PHP-SEC-005",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-89",
+   "langs": [
+    "php"
+   ],
+   "title": "SQL 语句拼接",
+   "pat": "(mysqli?_query|mysql_query|->query)\\s*\\([^)]*(\\$_(GET|POST|REQUEST)|\\$[a-z]+\\s*\\.)",
+   "flags": "i",
+   "msg": "拼接 SQL 会直接引入注入。",
+   "fix": "用 PDO 预处理语句 + 绑定参数。"
+  },
+  {
+   "id": "PHP-SEC-006",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-95",
+   "langs": [
+    "php"
+   ],
+   "title": "extract 覆盖变量",
+   "pat": "\\bextract\\s*\\(\\s*\\$_(GET|POST|REQUEST)",
+   "msg": "extract 会把请求参数变成同名变量，覆盖程序状态。",
+   "fix": "显式取值，不要 extract 外部数组。"
+  },
+  {
+   "id": "PHP-SEC-007",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-95",
+   "langs": [
+    "php"
+   ],
+   "title": "可变变量",
+   "pat": "\\$\\$\\w+",
+   "msg": "可变变量让变量名可控，容易形成注入链。",
+   "fix": "改用数组或显式映射。"
+  },
+  {
+   "id": "PHP-SEC-008",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-327",
+   "langs": [
+    "php"
+   ],
+   "title": "用 md5/sha1 存口令",
+   "pat": "\\b(md5|sha1)\\s*\\(\\s*\\$",
+   "msg": "MD5/SHA1 不适合口令存储，且裸哈希无盐易被彩虹表破解。",
+   "fix": "改用 password_hash() + password_verify()。"
+  },
+  {
+   "id": "PHP-SEC-009",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-338",
+   "langs": [
+    "php"
+   ],
+   "title": "用 rand/mt_rand 生成令牌",
+   "pat": "\\b(mt_)?rand\\s*\\(",
+   "msg": "rand/mt_rand 可预测。",
+   "fix": "改用 random_bytes() / random_int()。"
+  },
+  {
+   "id": "PHP-SEC-010",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-95",
+   "langs": [
+    "php"
+   ],
+   "title": "preg_replace /e 修饰符",
+   "pat": "preg_replace\\s*\\(\\s*[\\\"'][^\\\"']*/e",
+   "msg": "/e 会把替换结果当代码执行（PHP 7 已移除）。",
+   "fix": "改用 preg_replace_callback。"
+  },
+  {
+   "id": "PHP-SEC-011",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-79",
+   "langs": [
+    "php"
+   ],
+   "title": "直接输出请求参数",
+   "pat": "(echo|print)\\s*\\(?\\s*\\$_(GET|POST|REQUEST|COOKIE)",
+   "msg": "未转义输出会形成反射型 XSS。",
+   "fix": "输出前用 htmlspecialchars($v, ENT_QUOTES, 'UTF-8')。"
+  },
+  {
+   "id": "PHP-SEC-012",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-601",
+   "langs": [
+    "php"
+   ],
+   "title": "跳转目标来自请求参数",
+   "pat": "header\\s*\\(\\s*[\\\"']Location:[^\\\"']*\\.\\s*\\$_(GET|POST|REQUEST)",
+   "msg": "开放重定向可被用于钓鱼。",
+   "fix": "只允许站内相对路径或校验域名白名单。"
+  },
+  {
+   "id": "PHP-SEC-013",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-295",
+   "langs": [
+    "php"
+   ],
+   "title": "关闭 cURL 证书校验",
+   "pat": "CURLOPT_SSL_VERIFYPEER\\s*,\\s*(false|0)",
+   "msg": "关闭证书校验等于放弃中间人防护。",
+   "fix": "保持默认开启，配置正确的 CA 包。"
+  },
+  {
+   "id": "PHP-SEC-014",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-434",
+   "langs": [
+    "php"
+   ],
+   "title": "上传文件未校验类型",
+   "pat": "move_uploaded_file\\s*\\(",
+   "skipString": true,
+   "msg": "未校验扩展名/MIME 的上传可导致 webshell 落地。",
+   "fix": "白名单校验扩展名 + 重命名 + 存到非可执行目录。"
+  },
+  {
+   "id": "PHP-SEC-015",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-209",
+   "langs": [
+    "php"
+   ],
+   "title": "生产环境开启错误显示",
+   "pat": "display_errors\\s*[,=]\\s*[\\\"']?(On|1|true)",
+   "msg": "错误直接输出到页面会泄露路径与 SQL。",
+   "fix": "生产关闭 display_errors，写入日志。"
+  },
+  {
+   "id": "PHP-SEC-016",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-391",
+   "langs": [
+    "php"
+   ],
+   "title": "使用 @ 抑制错误",
+   "pat": "@\\s*\\w+\\s*\\(",
+   "msg": "@ 会隐藏真实错误，排查时无从下手。",
+   "fix": "显式判断返回值并处理错误。"
+  },
+  {
+   "id": "PHP-SEC-017",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-1004",
+   "langs": [
+    "php"
+   ],
+   "title": "Cookie 未设置 HttpOnly",
+   "pat": "setcookie\\s*\\([^;]*\\)\\s*;",
+   "msg": "未设置 HttpOnly 的 Cookie 可被脚本读取。",
+   "fix": "第 7 个参数传 true，并加 SameSite。"
+  },
+  {
+   "id": "PHP-BUG-001",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-697",
+   "langs": [
+    "php"
+   ],
+   "title": "松散比较存在类型混淆",
+   "pat": "[\\\"'][0-9a-f]{32}[\\\"']\\s*==(?!=)|(?<![=!<>])[=!]=(?!=)\\s*[\\\"']0e\\d+",
+   "flags": "i",
+   "msg": "PHP 松散比较会把 \"0e123\" 与 \"0e456\" 判为相等（魔法哈希）。",
+   "fix": "改用 === 严格比较，或用 hash_equals()。"
+  },
+  {
+   "id": "PHP-BUG-002",
+   "sev": "minor",
+   "cat": "style",
+   "conf": "confirmed",
+   "cwe": "CWE-1059",
+   "langs": [
+    "php"
+   ],
+   "title": "残留 var_dump/print_r",
+   "pat": "\\b(var_dump|print_r|var_export)\\s*\\(",
+   "msg": "调试输出会泄露内部数据结构。",
+   "fix": "改用日志。"
+  },
+  {
+   "id": "PHP-BUG-003",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-200",
+   "langs": [
+    "php"
+   ],
+   "title": "暴露 phpinfo",
+   "pat": "\\bphpinfo\\s*\\(",
+   "msg": "phpinfo 会暴露环境变量、路径与配置。",
+   "fix": "删除该页面。"
+  },
+  {
+   "id": "PHP-BUG-004",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "likely",
+   "cwe": "CWE-476",
+   "langs": [
+    "php"
+   ],
+   "title": "未判断数组键是否存在",
+   "pat": "\\$_(GET|POST|REQUEST)\\s*\\[\\s*[\\\"']\\w+[\\\"']\\s*\\]",
+   "neg": "(\\?\\?|isset|array_key_exists|filter_input|empty)",
+   "msg": "键不存在时会产生 undefined index 警告并得到 null。",
+   "fix": "用 ?? 提供默认值，或 filter_input 取值。"
+  },
+  {
+   "id": "CS-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-502",
+   "langs": [
+    "cs"
+   ],
+   "title": "BinaryFormatter 反序列化",
+   "pat": "new\\s+BinaryFormatter\\s*\\(|BinaryFormatter\\s*\\(\\s*\\)",
+   "msg": "BinaryFormatter 反序列化可执行任意代码（微软已标记为危险）。",
+   "fix": "改用 System.Text.Json 或 protobuf。"
+  },
+  {
+   "id": "CS-SEC-002",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-95",
+   "langs": [
+    "cs"
+   ],
+   "title": "按类型名动态创建实例",
+   "pat": "Type\\.GetType\\s*\\(\\s*[^)\\s]|Activator\\.CreateInstance\\s*\\(\\s*[^)\\s]",
+   "skipString": true,
+   "msg": "类型名来自外部时可实例化任意类型。",
+   "fix": "用白名单映射允许的类型。"
+  },
+  {
+   "id": "CS-SEC-003",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-78",
+   "langs": [
+    "cs"
+   ],
+   "title": "Process.Start 执行外部命令",
+   "pat": "Process\\.Start\\s*\\([^)]*(Request|Query|input|args)",
+   "flags": "i",
+   "skipString": true,
+   "msg": "命令与参数来自请求即命令注入。",
+   "fix": "参数固定 + 白名单校验，或用 ProcessStartInfo.ArgumentList。"
+  },
+  {
+   "id": "CS-SEC-004",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-89",
+   "langs": [
+    "cs"
+   ],
+   "title": "SQL 字符串拼接",
+   "pat": "new\\s+SqlCommand\\s*\\(\\s*[\\\"'][^\\\"']*[\\\"']\\s*\\+|String\\.Format\\s*\\(\\s*[\\\"'][^\\\"']*SELECT",
+   "flags": "i",
+   "msg": "拼接 SQL 会直接引入注入。",
+   "fix": "用 SqlParameter 参数化查询。"
+  },
+  {
+   "id": "CS-SEC-005",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-327",
+   "langs": [
+    "cs"
+   ],
+   "title": "使用 MD5/SHA1",
+   "pat": "MD5\\.Create\\s*\\(|SHA1\\.Create\\s*\\(",
+   "msg": "MD5/SHA1 已不适合安全用途。",
+   "fix": "改用 SHA256；口令用 Rfc2898DeriveBytes / BCrypt。"
+  },
+  {
+   "id": "CS-SEC-006",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-338",
+   "langs": [
+    "cs"
+   ],
+   "title": "用 Random 生成令牌",
+   "pat": "new\\s+Random\\s*\\(\\s*\\)",
+   "msg": "System.Random 可预测。",
+   "fix": "改用 RandomNumberGenerator。"
+  },
+  {
+   "id": "CS-SEC-007",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-295",
+   "langs": [
+    "cs"
+   ],
+   "title": "信任所有证书",
+   "pat": "ServerCertificateValidationCallback\\s*=[^;]*(=>\\s*true|return\\s+true)|ServerCertificateValidationCallback\\s*=\\s*delegate\\s*\\{[^}]*true",
+   "scope": "file",
+   "flags": "s",
+   "msg": "信任所有证书等于放弃 HTTPS 防护。",
+   "fix": "移除回调，或实现指纹校验。"
+  },
+  {
+   "id": "CS-SEC-008",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-79",
+   "langs": [
+    "cs"
+   ],
+   "title": "Response.Write 输出未编码内容",
+   "pat": "Response\\.Write\\s*\\([^)]*(Request|Query|Form)",
+   "flags": "i",
+   "msg": "直接输出请求参数会形成 XSS。",
+   "fix": "用 HttpUtility.HtmlEncode 编码后再输出。"
+  },
+  {
+   "id": "CS-SEC-009",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-16",
+   "langs": [
+    "cs"
+   ],
+   "title": "关闭请求校验",
+   "pat": "ValidateRequest\\s*=\\s*[\\\"']?false",
+   "msg": "关闭请求校验会放过明显的注入载荷。",
+   "fix": "保持开启，在输出侧做编码。"
+  },
+  {
+   "id": "CS-SEC-010",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-22",
+   "langs": [
+    "cs"
+   ],
+   "title": "文件路径由请求参数拼接",
+   "pat": "(Server\\.MapPath|File\\.(ReadAllText|Open))\\s*\\([^)]*(Request|Query|Form)",
+   "flags": "i",
+   "msg": "外部输入直接进文件路径会导致目录穿越。",
+   "fix": "用 Path.GetFullPath 后校验前缀。"
+  },
+  {
+   "id": "CS-BUG-001",
+   "sev": "major",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-390",
+   "langs": [
+    "cs"
+   ],
+   "title": "空的 catch 块",
+   "pat": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}",
+   "scope": "file",
+   "msg": "空 catch 静默吞掉异常。",
+   "fix": "至少记录日志或重新抛出。"
+  },
+  {
+   "id": "CS-BUG-002",
+   "sev": "minor",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-209",
+   "langs": [
+    "cs"
+   ],
+   "title": "重新抛出时丢失堆栈",
+   "pat": "catch\\s*\\([^)]*\\b(\\w+)\\b[^)]*\\)\\s*\\{[^}]*throw\\s+\\1\\s*;",
+   "scope": "file",
+   "flags": "s",
+   "msg": "throw ex 会重置堆栈信息。",
+   "fix": "改用 throw; 或包装成新异常保留 InnerException。"
+  },
+  {
+   "id": "CS-BUG-003",
+   "sev": "minor",
+   "cat": "style",
+   "conf": "confirmed",
+   "cwe": "CWE-1059",
+   "langs": [
+    "cs"
+   ],
+   "title": "Console.WriteLine",
+   "pat": "Console\\.WriteLine\\s*\\(",
+   "msg": "控制台输出无法分级采集。",
+   "fix": "改用 ILogger。"
+  },
+  {
+   "id": "CS-BUG-004",
+   "sev": "info",
+   "cat": "perf",
+   "conf": "confirmed",
+   "cwe": "CWE-1050",
+   "langs": [
+    "cs"
+   ],
+   "title": "手动触发 GC",
+   "pat": "GC\\.Collect\\s*\\(",
+   "msg": "手动 GC 通常会让性能更差。",
+   "fix": "交给运行时，排查真实的内存持有问题。"
+  },
+  {
+   "id": "CS-BUG-005",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "confirmed",
+   "cwe": "CWE-248",
+   "langs": [
+    "cs"
+   ],
+   "title": "线程休眠",
+   "pat": "Thread\\.Sleep\\s*\\(",
+   "msg": "阻塞线程会浪费线程池容量。",
+   "fix": "改用 await Task.Delay。"
+  },
+  {
+   "id": "CS-BUG-006",
+   "sev": "info",
+   "cat": "bug",
+   "conf": "likely",
+   "cwe": "CWE-400",
+   "langs": [
+    "cs"
+   ],
+   "title": "HttpClient 未设置超时",
+   "pat": "new\\s+HttpClient\\s*\\(\\s*\\)",
+   "msg": "默认超时 100 秒，异常场景下会长时间占用连接。",
+   "fix": "设置 Timeout，并用 IHttpClientFactory 复用实例。"
+  }
+ ]
+}

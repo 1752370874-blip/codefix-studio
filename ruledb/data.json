@@ -1,0 +1,106 @@
+{
+ "version": "1.0.0",
+ "title": "JSON / CSS / XML / Markdown",
+ "count": 7,
+ "rules": [
+  {
+   "id": "JSON-SEC-001",
+   "sev": "major",
+   "cat": "security",
+   "conf": "likely",
+   "cwe": "CWE-494",
+   "langs": [
+    "json"
+   ],
+   "title": "安装脚本里下载即执行",
+   "pat": "\\\"(?:pre|post)?install\\\"\\s*:\\s*\\\"[^\\\"]*\\b(?:curl|wget)\\b[^\\\"]*\\|\\s*(?:ba|z)?sh\\b",
+   "msg": "装包时自动执行的钩子里用 curl/wget 拉脚本直接喂给 shell，下载内容可被中间人或上游篡改，等于把执行权交出去。",
+   "fix": "改成从 npm 依赖或固定版本的 release 包安装，并校验 sha256；确需下载时先落盘、校验签名再执行。"
+  },
+  {
+   "id": "CSS-SEC-001",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-79",
+   "langs": [
+    "css"
+   ],
+   "title": "url() 里使用 javascript: 协议",
+   "pat": "url\\(\\s*['\\\"]?\\s*javascript:",
+   "msg": "`url(javascript:...)` 会在部分渲染引擎里执行脚本，是 CSS 注入转 XSS 的老路子。",
+   "fix": "去掉这段声明；图片来源用 https 地址或 data URI。"
+  },
+  {
+   "id": "CSS-SEC-002",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-79",
+   "langs": [
+    "css"
+   ],
+   "title": "-moz-binding / behavior 可执行脚本",
+   "pat": "-moz-binding\\s*:|(?<![\\w$.-])behavior\\s*:",
+   "msg": "`-moz-binding` 和 IE 的 `behavior:` 能加载外部脚本并执行，是历史遗留的 XSS 通道。",
+   "fix": "整条声明删掉。需要交互效果用 JS 或 CSS 动画实现。"
+  },
+  {
+   "id": "CSS-SEC-003",
+   "sev": "minor",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-319",
+   "langs": [
+    "css"
+   ],
+   "title": "@import 用明文 HTTP 加载样式",
+   "pat": "@import\\s+(?:url\\(\\s*)?['\\\"]?http://",
+   "msg": "样式表走明文 HTTP，中间人可以注入任意 CSS —— CSS 能改页面结构，配合属性选择器还能把表单值外带。",
+   "fix": "改成 https；同源样式表用相对路径。"
+  },
+  {
+   "id": "XML-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-611",
+   "langs": [
+    "xml"
+   ],
+   "title": "外部实体声明（XXE）",
+   "pat": "<!ENTITY\\s+\\S+\\s+(?:SYSTEM|PUBLIC)\\s+",
+   "msg": "声明外部实体后，解析器会去读该 URI 指向的内容并展开 —— 可以读本地文件（file:///etc/passwd）、探测内网（http://169.254.169.254/），也能把结果回显到报错里。",
+   "fix": "删掉外部实体声明；解析时显式关掉 DTD 与外部实体（Python 用 defusedxml，Java 设 disallow-doctype-decl=true）。"
+  },
+  {
+   "id": "MD-SEC-001",
+   "sev": "critical",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-798",
+   "langs": [
+    "md"
+   ],
+   "title": "文档里贴了真实私钥",
+   "scope": "file",
+   "pat": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----[\\r\\n]+[A-Za-z0-9+/=]{32,}",
+   "msg": "私钥正文出现在文档里，随仓库一起分发就等于公开。",
+   "fix": "立刻吊销该密钥对并重新生成；文档里只保留 `-----BEGIN ... PRIVATE KEY-----` 这种格式说明。"
+  },
+  {
+   "id": "MD-SEC-002",
+   "sev": "major",
+   "cat": "security",
+   "conf": "confirmed",
+   "cwe": "CWE-79",
+   "langs": [
+    "md"
+   ],
+   "title": "链接里使用 javascript: 协议",
+   "pat": "\\]\\(\\s*javascript:(?!void\\(0\\)|;)",
+   "msg": "Markdown 渲染成 HTML 后这是可点击的 `javascript:` 链接，点一下就执行脚本。",
+   "fix": "换成真实链接；只是要个占位就用 `javascript:void(0)` 或 `#`。"
+  }
+ ]
+}

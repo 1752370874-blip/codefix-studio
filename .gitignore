@@ -1,0 +1,27 @@
+# ---------- 构建产物（二进制走 GitHub Releases，不进 git 历史） ----------
+build/
+dist/
+installer/Output/
+*.exe
+
+# ---------- 工具自身生成的报告 / 备份 ----------
+reports/
+.codefix-backup/
+SHA256SUMS-*.txt
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---------- 通用 ----------
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

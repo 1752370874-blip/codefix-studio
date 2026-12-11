@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codefix"
+version = "1.0.0"
+description = "零依赖的代码审查与自动修复引擎（多语言静态检查 + 安全自动修复 + AI 修复任务书）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "CodeFix" }]
+keywords = ["code-review", "lint", "static-analysis", "auto-fix", "security"]
+dependencies = []
+
+[project.scripts]
+codefix = "codefix.cli:main"
+
+[tool.setuptools]
+packages = ["codefix"]
